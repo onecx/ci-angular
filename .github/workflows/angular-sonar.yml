@@ -18,6 +18,16 @@ on:
         default: '.'
         required: false
         type: string
+      sonarExclusions:
+        description: 'Comma-separated files that Sonar does not analyse (sonar.exclusions). Replaces the default list.'
+        default: 'src/app/shared/generated/**/*,pre_loaders/**/*,src/scope-polyfill/*,libs/**/generated/**/*'
+        required: false
+        type: string
+      sonarCoverageExclusions:
+        description: 'Comma-separated files without coverage measurement in Sonar (sonar.coverage.exclusions). Replaces the default list.'
+        default: '*.ts,*.js,libs/**/src/*.ts,libs/**/generated/**/*,pre_loaders/**/*,src/scope-polyfill/*,src/environments/*,src/assets/**/*,src/*.ts,src/**/*.module.ts,src/**/*.main.ts,src/**/*.bootstrap.ts,src/**/*.harness.ts,src/**/*.selectors.ts,src/app/*.ts,src/app/shared/generated/**/*'
+        required: false
+        type: string
 
 jobs:
   sonar:
@@ -41,6 +51,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}  
+          SONAR_EXCLUSIONS: ${{ inputs.sonarExclusions }}
+          SONAR_COVERAGE_EXCLUSIONS: ${{ inputs.sonarCoverageExclusions }}
           SONAR_URL: 'https://sonarcloud.io'
         run: |
           SONAR_KEY="${GITHUB_REPOSITORY//\//_}"   
@@ -54,12 +66,10 @@ jobs:
           OPS="$OPS -Dsonar.cpd.javascript.minimumLines=250"
           OPS="$OPS -Dsonar.cpd.javascript.minimumtokens=2500"
           OPS="$OPS -Dsonar.cpd.exclusions=src/**/*.ts,src/**/*.html"
-          OPS="$OPS -Dsonar.exclusions=src/app/shared/generated/**/*,pre_loaders/**/*,src/scope-polyfill/*,libs/**/generated/**/*"
-          OPS="$OPS -Dsonar.coverage.exclusions=*.ts,*.js,libs/**/src/*.ts,libs/**/generated/**/*,pre_loaders/**/*,src/scope-polyfill/*,src/environments/*,src/assets/**/*,src/*.ts,src/**/*.module.ts,src/**/*.main.ts,src/**/*.bootstrap.ts,src/**/*.harness.ts,src/**/*.selectors.ts,src/app/*.ts,src/app/shared/generated/**/*"
           OPS="$OPS -Dsonar.test.inclusions=src/**/*.spec.ts,libs/**/*.spec.ts"
           OPS="$OPS -Dsonar.issue.ignore.multicriteria=e1,e2"
           OPS="$OPS -Dsonar.issue.ignore.multicriteria.e1.ruleKey=typescript:S7059"
           OPS="$OPS -Dsonar.issue.ignore.multicriteria.e1.resourceKey=**/*.ts"
           OPS="$OPS -Dsonar.issue.ignore.multicriteria.e2.ruleKey=typescript:S7785"
           OPS="$OPS -Dsonar.issue.ignore.multicriteria.e2.resourceKey=**/*.ts"
-          npx sonarqube-scanner $OPS -Dsonar.token=${{ secrets.SONAR_TOKEN }}
+          npx sonarqube-scanner $OPS "-Dsonar.exclusions=$SONAR_EXCLUSIONS" "-Dsonar.coverage.exclusions=$SONAR_COVERAGE_EXCLUSIONS" -Dsonar.token=${{ secrets.SONAR_TOKEN }}
